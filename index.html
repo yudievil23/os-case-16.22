@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OS Manager PRO - Sistema de Gestão</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#0a0a0a', 800: '#1a1a1a', 700: '#2a2a2a', 600: '#3a3a3a' },
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                        store: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-dark-900 text-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-10 text-center relative">
+            <h1 class="text-4xl font-bold mb-2 glow-text text-primary">OS Manager PRO</h1>
+            <p class="text-gray-400">Gestão de Ordens de Serviço & Loja</p>
+            <button id="syncButton" onclick="abrirModalSincronizacao()" class="absolute top-0 right-0 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-full flex items-center transition duration-300">
+                <i class="fas fa-sync-alt mr-2"></i> Sincronizar
+            </button>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-1 bg-dark-800 p-6 rounded-xl glow-box">
+                <h2 class="text-xl font-semibold mb-4 text-primary border-b border-dark-600 pb-2">
+                    <i class="fas fa-plus-circle mr-2"></i>Nova OS / Serviço
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Mês da OS</label>
+                        <input type="month" id="dataOS" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2 focus:ring-1 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Modelo</label>
+                        <input type="text" id="modelo" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2 focus:ring-1 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Serviço Realizado</label>
+                        <input type="text" id="servico" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2 focus:ring-1 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Valor Cobrado (R$)</label>
+                        <input type="number" step="0.01" id="valorCobrado" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2 focus:ring-1 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Valor da Peça (R$)</label>
+                        <input type="number" step="0.01" id="valorPeca" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2 focus:ring-1 focus:ring-primary" value="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Taxa de Entrega (R$)</label>
+                        <input type="number" step="0.01" id="taxaEntrega" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2 focus:ring-1 focus:ring-primary" value="0">
+                    </div>
+                    <div class="pt-2">
+                        <button onclick="perguntarCategoria()" class="w-full bg-primary hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-300 flex items-center justify-center">
+                            <i class="fas fa-save mr-2"></i> Adicionar OS
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-8">
+                <div class="flex justify-end space-x-2 bg-dark-800 p-4 rounded-xl border border-dark-600">
+                    <input type="month" id="filtroMes" class="bg-dark-700 border border-dark-600 rounded-md px-3 py-1 focus:ring-1 focus:ring-primary" onchange="filtrarPorMes()">
+                    <button onclick="limparFiltro()" class="bg-gray-600 hover:bg-gray-500 text-white px-3 py-1 rounded-md text-sm transition duration-300">
+                        <i class="fas fa-filter-circle-xmark"></i> Limpar
+                    </button>
+                </div>
+
+                <div class="bg-dark-800 p-6 rounded-xl glow-box">
+                    <h2 class="text-xl font-semibold text-primary border-b border-dark-600 pb-2 mb-4">
+                        <i class="fas fa-tools mr-2"></i>Ordens de Serviço (Geral)
+                    </h2>
+                    <div class="overflow-auto max-h-[300px] scrollbar-hide">
+                        <table class="w-full">
+                            <thead class="border-b border-dark-600 sticky top-0 bg-dark-800">
+                                <tr class="text-left text-xs uppercase text-gray-400">
+                                    <th class="pb-2">OS #</th>
+                                    <th class="pb-2">Modelo</th>
+                                    <th class="pb-2">Serviço</th>
+                                    <th class="pb-2 text-right">Valor</th>
+                                    <th class="pb-2 text-right">Lucro</th>
+                                    <th class="pb-2 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="listaOSGeral" class="divide-y divide-dark-600"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-dark-800 p-6 rounded-xl border-t-4 border-store glow-box-red">
+                    <h2 class="text-xl font-semibold text-store border-b border-dark-600 pb-2 mb-4">
+                        <i class="fas fa-store mr-2"></i>Serviço de Loja
+                    </h2>
+                    <div class="overflow-auto max-h-[300px] scrollbar-hide">
+                        <table class="w-full">
+                            <thead class="border-b border-dark-600 sticky top-0 bg-dark-800">
+                                <tr class="text-left text-xs uppercase text-gray-400">
+                                    <th class="pb-2 text-store">OS #</th>
+                                    <th class="pb-2">Modelo</th>
+                                    <th class="pb-2">Serviço</th>
+                                    <th class="pb-2 text-right">Valor</th>
+                                    <th class="pb-2 text-right">Lucro</th>
+                                    <th class="pb-2 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="listaOSLoja" class="divide-y divide-dark-600"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8">
+            <h2 class="text-2xl font-semibold mb-4 text-white">Resumo Mensal - OS Geral</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-dark-800 p-4 rounded-xl border-l-4 border-primary">
+                    <p class="text-gray-400 text-sm">Faturado Total</p>
+                    <h3 id="totalFaturadoGeral" class="text-2xl font-bold">R$ 0,00</h3>
+                </div>
+                <div class="bg-dark-800 p-4 rounded-xl border-l-4 border-purple-500">
+                    <p class="text-gray-400 text-sm">Total Peças</p>
+                    <h3 id="totalPecasGeral" class="text-2xl font-bold">R$ 0,00</h3>
+                </div>
+                <div class="bg-dark-800 p-4 rounded-xl border-l-4 border-yellow-500">
+                    <p class="text-gray-400 text-sm">Total Entregas</p>
+                    <h3 id="totalEntregasGeral" class="text-2xl font-bold">R$ 0,00</h3>
+                </div>
+                <div class="bg-dark-800 p-4 rounded-xl border-l-4 border-secondary">
+                    <p class="text-gray-400 text-sm">Lucro Total</p>
+                    <h3 id="totalLucroGeral" class="text-2xl font-bold text-secondary">R$ 0,00</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8">
+            <h2 class="text-2xl font-semibold mb-4 text-store">Resumo Mensal - Serviços de Loja</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-dark-800 p-4 rounded-xl border border-store bg-opacity-10">
+                    <p class="text-gray-400 text-sm">Faturado Total (Loja)</p>
+                    <h3 id="totalFaturadoLoja" class="text-2xl font-bold text-store">R$ 0,00</h3>
+                </div>
+                <div class="bg-dark-800 p-4 rounded-xl border border-store">
+                    <p class="text-gray-400 text-sm">Total Peças (Loja)</p>
+                    <h3 id="totalPecasLoja" class="text-2xl font-bold text-store">R$ 0,00</h3>
+                </div>
+                <div class="bg-dark-800 p-4 rounded-xl border border-store">
+                    <p class="text-gray-400 text-sm">Total Entregas (Loja)</p>
+                    <h3 id="totalEntregasLoja" class="text-2xl font-bold text-store">R$ 0,00</h3>
+                </div>
+                <div class="bg-dark-800 p-4 rounded-xl border border-store bg-store bg-opacity-20">
+                    <p class="text-white text-sm">Lucro Total (Loja)</p>
+                    <h3 id="totalLucroLoja" class="text-2xl font-bold text-white">R$ 0,00</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 bg-dark-800 p-6 rounded-xl glow-box">
+            <h2 class="text-xl font-semibold mb-4 text-primary border-b border-dark-600 pb-2">
+                <i class="fas fa-calculator mr-2"></i>Cálculo de Salário + Comissão (Geral + Loja)
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Salário Base (R$)</label>
+                    <input type="number" id="salarioBase" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2" value="0" onchange="atualizarTudo()">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">% Comissão</label>
+                    <input type="number" id="percentualComissao" class="w-full bg-dark-700 border border-dark-600 rounded-md px-3 py-2" value="0" onchange="atualizarTudo()">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="atualizarTudo()" class="w-full bg-secondary hover:bg-green-600 text-white font-medium py-2 px-4 rounded-md transition duration-300">Atualizar Valores</button>
+                </div>
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-4">
+                <div class="bg-dark-700 p-3 rounded text-center">
+                    <p class="text-xs text-gray-400">Comissão Acumulada</p>
+                    <p id="valorComissao" class="text-lg font-bold">R$ 0,00</p>
+                </div>
+                <div class="bg-dark-700 p-3 rounded text-center">
+                    <p class="text-xs text-gray-400">Salário Final</p>
+                    <p id="salarioTotal" class="text-lg font-bold text-secondary">R$ 0,00</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCategoria" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-[60] hidden">
+        <div class="bg-dark-800 rounded-xl p-8 w-full max-w-sm border border-primary text-center">
+            <h3 class="text-2xl font-bold mb-6 text-primary">Selecione a Categoria</h3>
+            <div class="space-y-4">
+                <button onclick="salvarOSComCategoria('geral')" class="w-full bg-primary hover:bg-blue-600 text-white font-bold py-4 rounded-lg flex items-center justify-center transition">
+                    <i class="fas fa-tools mr-3"></i> ORDEM DE SERVIÇO
+                </button>
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-dark-600"></span></div>
+                    <div class="relative flex justify-center text-xs uppercase text-gray-500"><span class="bg-dark-800 px-2">ou</span></div>
+                </div>
+                <button onclick="salvarOSComCategoria('loja')" class="w-full bg-store hover:bg-red-600 text-white font-bold py-4 rounded-lg flex items-center justify-center transition">
+                    <i class="fas fa-store mr-3"></i> SERVIÇO PARA LOJA
+                </button>
+                <button onclick="fecharModalCategoria()" class="text-gray-400 hover:text-white mt-2">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalEdicao" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 hidden">
+        <div class="bg-dark-800 rounded-xl p-6 w-full max-w-md">
+            <h3 class="text-xl font-semibold text-primary mb-4">Editar Registro</h3>
+            <input type="hidden" id="editId">
+            <div class="space-y-3">
+                <input type="text" id="editModelo" class="w-full bg-dark-700 border-dark-600 rounded p-2" placeholder="Modelo">
+                <input type="text" id="editServico" class="w-full bg-dark-700 border-dark-600 rounded p-2" placeholder="Serviço">
+                <input type="number" id="editValorCobrado" class="w-full bg-dark-700 border-dark-600 rounded p-2">
+                <input type="number" id="editValorPeca" class="w-full bg-dark-700 border-dark-600 rounded p-2">
+                <input type="number" id="editTaxaEntrega" class="w-full bg-dark-700 border-dark-600 rounded p-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="fecharModal()" class="bg-gray-600 p-2 rounded">Cancelar</button>
+                    <button onclick="salvarEdicao()" class="bg-primary p-2 rounded">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalSincronizacao" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-[70] hidden">
+        <div class="bg-dark-800 rounded-xl p-8 w-full max-w-lg border border-green-500">
+            <h3 class="text-2xl font-bold mb-4 text-green-500"><i class="fas fa-sync-alt mr-2"></i>Sincronizar Dados</h3>
+            <p class="text-gray-400 text-sm mb-4">Copie o código abaixo para transferir os dados deste mês ou cole um código para importar.</p>
+            
+            <textarea id="tokenSincronizacao" class="w-full h-32 bg-dark-700 border border-dark-600 rounded-md p-3 text-xs font-mono text-gray-300 mb-4 scrollbar-hide" placeholder="Cole o código aqui..."></textarea>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="copiarToken()" class="bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-md transition">
+                    <i class="fas fa-copy mr-2"></i>Copiar Código
+                </button>
+                <button onclick="importarDados()" class="bg-green-600 hover:bg-green-700 text-white py-2 rounded-md transition">
+                    <i class="fas fa-file-import mr-2"></i>Importar
+                </button>
+            </div>
+            <button onclick="fecharModalSincronizacao()" class="w-full mt-4 text-gray-500 hover:text-white">Fechar</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
